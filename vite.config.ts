@@ -1,11 +1,18 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import {defineConfig} from 'vite';
 
-export default defineConfig(({command}) => {
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export default defineConfig(() => {
+  const isGitHubPages =
+    process.env.GITHUB_PAGES === 'true' || process.env.GITHUB_ACTIONS === 'true';
+
   return {
-    base: command === 'build' ? '/Nexora-Web-Solutions/' : '/',
+    base: isGitHubPages ? '/Nexora-Web-Solutions/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

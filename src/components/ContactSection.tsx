@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { MessageCircle, CheckCircle2, ArrowRight, Phone } from 'lucide-react';
+import { MessageCircle, CheckCircle2, ArrowRight, Phone, Send, Loader2, AlertCircle } from 'lucide-react';
 
 interface ContactSectionProps {
   prefillSubject?: string;
@@ -9,30 +9,56 @@ interface FormState {
   name: string;
   email: string;
   businessName: string;
+  phone: string;
+  serviceRequired: string;
+  budget: string;
   message: string;
 }
+
+const SERVICE_OPTIONS = [
+  'Real Estate Websites',
+  'Medical & Healthcare Websites',
+  'Barber & Salon Websites',
+  'Car Wash & Automotive Websites',
+  'E-commerce Websites',
+  'Industrial & Manufacturing Websites',
+  'Custom Web Solution',
+];
+
+const BUDGET_OPTIONS = [
+  'Under $1,000 / Rs. 50,000',
+  '$1,000 - $2,500 / Rs. 50k - 1.5L',
+  '$2,500 - $5,000 / Rs. 1.5L - 3L',
+  '$5,000+ / Rs. 3L+',
+  'Custom / Flexible Budget',
+];
 
 export default function ContactSection({ prefillSubject }: ContactSectionProps) {
   const [form, setForm] = useState<FormState>({
     name: '',
     email: '',
     businessName: '',
+    phone: '',
+    serviceRequired: 'Real Estate Websites',
+    budget: '',
     message: '',
   });
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     if (prefillSubject) {
       setForm((prev) => ({
         ...prev,
-        message: `Hi Nexora Web Solutions, I want a website similar to "${prefillSubject}".`,
+        serviceRequired: prefillSubject,
+        message: `Hi, I am interested in a professional website design similar to "${prefillSubject}".`,
       }));
       setSubmitted(false);
     }
   }, [prefillSubject]);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -51,12 +77,42 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
       return;
     }
 
-    if (!trimmedMessage || trimmedMessage.length < 8) {
-      setError('Please enter a brief message about your business website.');
+    if (!trimmedMessage || trimmedMessage.length < 5) {
+      setError('Please enter a brief message or project details.');
       return;
     }
 
-    setSubmitted(true);
+    setSubmitting(true);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          businessName: form.businessName.trim(),
+          phone: form.phone.trim(),
+          serviceRequired: form.serviceRequired,
+          budget: form.budget.trim(),
+          message: trimmedMessage,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Failed to submit inquiry. Please try again.');
+      }
+
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(err.message || 'An error occurred while submitting your inquiry. Please try again or contact us directly on WhatsApp.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const buildWhatsAppInquiryUrl = () => {
@@ -65,7 +121,10 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
       `Name: ${form.name.trim() || 'Client'}`,
       form.businessName.trim() ? `Business: ${form.businessName.trim()}` : '',
       form.email.trim() ? `Email: ${form.email.trim()}` : '',
-      form.message.trim() ? `Details: ${form.message.trim()}` : '',
+      form.phone.trim() ? `Phone/WhatsApp: ${form.phone.trim()}` : '',
+      `Service: ${form.serviceRequired}`,
+      form.budget.trim() ? `Budget: ${form.budget.trim()}` : '',
+      form.message.trim() ? `Message: ${form.message.trim()}` : '',
     ].filter(Boolean);
     return `https://wa.me/923408417716?text=${encodeURIComponent(lines.join('\n'))}`;
   };
@@ -82,10 +141,10 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
 
       <div className="relative max-w-[1280px] mx-auto px-5 sm:px-8 py-16 sm:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Left Column: Heading & Prominent WhatsApp CTA */}
+          {/* Left Column: Heading & WhatsApp CTA */}
           <div className="lg:col-span-5 space-y-6">
             <div>
-              <p className="text-sm font-semibold text-blue-400 mb-2">Get Started</p>
+              <p className="text-sm font-semibold text-blue-400 mb-2">Get Started &amp; Free Quote</p>
               <h2
                 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight mb-4"
                 style={{ textWrap: 'balance' }}
@@ -93,7 +152,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                 Let&apos;s Build Your Website
               </h2>
               <p className="text-base sm:text-lg text-slate-300 leading-relaxed">
-                Have a business? Let&apos;s create a professional online presence for it.
+                Have a business? Let&apos;s create a professional online presence for it. Fill out our project form or reach out directly on WhatsApp.
               </p>
             </div>
 
@@ -127,21 +186,20 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
             </div>
           </div>
 
-          {/* Right Column: Compact Dark Contact Form */}
+          {/* Right Column: Professional Inquiry Form */}
           <div className="lg:col-span-7">
-            <div className="p-6 sm:p-8 rounded-2xl bg-[#0B1222] border border-slate-800">
+            <div className="p-6 sm:p-8 rounded-2xl bg-[#0B1222] border border-slate-800 shadow-2xl">
               {submitted ? (
-                <div className="py-8 text-center space-y-5">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                <div className="py-10 text-center space-y-5">
+                  <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-7 h-7 text-emerald-400" />
                   </div>
                   <div className="space-y-2 max-w-md mx-auto">
                     <h3 className="font-display text-2xl font-bold text-white">
-                      Message Ready
+                      Inquiry Sent Successfully!
                     </h3>
                     <p className="text-sm text-slate-300 leading-relaxed">
-                      Thank you, <span className="text-white font-semibold">{form.name}</span>. Click
-                      below to send your project inquiry directly to us on WhatsApp.
+                      Thank you, <span className="text-white font-semibold">{form.name}</span>. Your project details have been sent to our agency team. We will review your requirements and get back to you shortly.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -152,17 +210,25 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                       className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
                     >
                       <MessageCircle className="w-4 h-4" />
-                      Send on WhatsApp
+                      Also Send via WhatsApp
                     </a>
                     <button
                       type="button"
                       onClick={() => {
                         setSubmitted(false);
-                        setForm({ name: '', email: '', businessName: '', message: '' });
+                        setForm({
+                          name: '',
+                          email: '',
+                          businessName: '',
+                          phone: '',
+                          serviceRequired: 'Real Estate Websites',
+                          budget: '',
+                          message: '',
+                        });
                       }}
                       className="px-4 py-3 text-sm font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg transition-colors"
                     >
-                      Edit Details
+                      Submit Another Inquiry
                     </button>
                   </div>
                 </div>
@@ -179,7 +245,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                         required
                         value={form.name}
                         onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        placeholder="Your name"
+                        placeholder="Your full name"
                         className="w-full px-4 py-3 text-sm text-white placeholder-slate-500 bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                       />
                     </div>
@@ -200,31 +266,86 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                     </div>
                   </div>
 
-                  <div>
-                    <label htmlFor="contact-business" className="block text-sm font-medium text-slate-200 mb-2">
-                      Business Name
-                    </label>
-                    <input
-                      id="contact-business"
-                      type="text"
-                      value={form.businessName}
-                      onChange={(e) => setForm({ ...form, businessName: e.target.value })}
-                      placeholder="Your company or brand name"
-                      className="w-full px-4 py-3 text-sm text-white placeholder-slate-500 bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="contact-business" className="block text-sm font-medium text-slate-200 mb-2">
+                        Business Name <span className="text-slate-500 font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="contact-business"
+                        type="text"
+                        value={form.businessName}
+                        onChange={(e) => setForm({ ...form, businessName: e.target.value })}
+                        placeholder="Your company or brand"
+                        className="w-full px-4 py-3 text-sm text-white placeholder-slate-500 bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-phone" className="block text-sm font-medium text-slate-200 mb-2">
+                        Phone / WhatsApp <span className="text-slate-500 font-normal">(Optional)</span>
+                      </label>
+                      <input
+                        id="contact-phone"
+                        type="text"
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                        placeholder="+1 (555) 000-0000"
+                        className="w-full px-4 py-3 text-sm text-white placeholder-slate-500 bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label htmlFor="contact-service" className="block text-sm font-medium text-slate-200 mb-2">
+                        Service Required <span className="text-blue-400">*</span>
+                      </label>
+                      <select
+                        id="contact-service"
+                        value={form.serviceRequired}
+                        onChange={(e) => setForm({ ...form, serviceRequired: e.target.value })}
+                        className="w-full px-4 py-3 text-sm text-white bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                      >
+                        {SERVICE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt} className="bg-[#0B1222] text-white">
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-budget" className="block text-sm font-medium text-slate-200 mb-2">
+                        Project Budget <span className="text-slate-500 font-normal">(Optional)</span>
+                      </label>
+                      <select
+                        id="contact-budget"
+                        value={form.budget}
+                        onChange={(e) => setForm({ ...form, budget: e.target.value })}
+                        className="w-full px-4 py-3 text-sm text-white bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                      >
+                        <option value="" className="bg-[#0B1222] text-slate-400">Select budget range...</option>
+                        {BUDGET_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt} className="bg-[#0B1222] text-white">
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div>
                     <label htmlFor="contact-message" className="block text-sm font-medium text-slate-200 mb-2">
-                      Message <span className="text-blue-400">*</span>
+                      Project Details &amp; Message <span className="text-blue-400">*</span>
                     </label>
                     <textarea
                       id="contact-message"
-                      rows={3}
+                      rows={4}
                       required
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      placeholder="Tell us what kind of website you want to build..."
+                      placeholder="Tell us about your business, features you need, and any reference designs..."
                       className="w-full px-4 py-3 text-sm text-white placeholder-slate-500 bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors resize-y"
                     />
                   </div>
@@ -232,19 +353,35 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                   {error && (
                     <div
                       role="alert"
-                      className="px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300"
+                      className="px-4 py-3 rounded-lg bg-red-500/10 border border-red-500/30 text-sm text-red-300 flex items-center gap-2.5"
                     >
-                      {error}
+                      <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
+                      <span>{error}</span>
                     </div>
                   )}
 
-                  <button
-                    type="submit"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                  >
-                    Send Inquiry
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-70 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 shadow-lg shadow-blue-900/40"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Submitting...
+                        </>
+                      ) : (
+                        <>
+                          Send Inquiry &amp; Get Quote
+                          <Send className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                    <p className="text-xs text-slate-400">
+                      🔒 Secure submission &middot; Instant agency review
+                    </p>
+                  </div>
                 </form>
               )}
             </div>
