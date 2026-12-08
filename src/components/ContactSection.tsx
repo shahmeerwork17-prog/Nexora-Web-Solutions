@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { MessageCircle, CheckCircle2, ArrowRight, Phone, Send, Loader2, AlertCircle } from 'lucide-react';
+import { MessageCircle, CheckCircle2, Phone, Send, Loader2, AlertCircle } from 'lucide-react';
 
 interface ContactSectionProps {
   prefillSubject?: string;
@@ -12,6 +12,7 @@ interface FormState {
   phone: string;
   serviceRequired: string;
   budget: string;
+  customBudget: string;
   message: string;
 }
 
@@ -26,11 +27,11 @@ const SERVICE_OPTIONS = [
 ];
 
 const BUDGET_OPTIONS = [
-  'Under $1,000 / Rs. 50,000',
-  '$1,000 - $2,500 / Rs. 50k - 1.5L',
-  '$2,500 - $5,000 / Rs. 1.5L - 3L',
-  '$5,000+ / Rs. 3L+',
-  'Custom / Flexible Budget',
+  '$300 – $500 USD',
+  '$500 – $1,500 USD',
+  '$1,000 – $2,000 USD',
+  '$2,000 – $3,000 USD',
+  'Custom Budget',
 ];
 
 export default function ContactSection({ prefillSubject }: ContactSectionProps) {
@@ -41,6 +42,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
     phone: '',
     serviceRequired: 'Real Estate Websites',
     budget: '',
+    customBudget: '',
     message: '',
   });
   const [error, setError] = useState<string | null>(null);
@@ -77,9 +79,13 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
       return;
     }
 
-    if (!trimmedMessage || trimmedMessage.length < 5) {
-      setError('Please enter a brief message or project details.');
-      return;
+    let finalBudget = form.budget;
+    if (form.budget === 'Custom Budget') {
+      if (!form.customBudget.trim()) {
+        setError('Please enter your custom budget amount.');
+        return;
+      }
+      finalBudget = `Custom Budget: ${form.customBudget.trim()}`;
     }
 
     setSubmitting(true);
@@ -96,8 +102,8 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
           businessName: form.businessName.trim(),
           phone: form.phone.trim(),
           serviceRequired: form.serviceRequired,
-          budget: form.budget.trim(),
-          message: trimmedMessage,
+          budget: finalBudget,
+          message: trimmedMessage || '(No additional message provided)',
         }),
       });
 
@@ -116,6 +122,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
   };
 
   const buildWhatsAppInquiryUrl = () => {
+    const finalBudgetVal = form.budget === 'Custom Budget' ? `Custom Budget: ${form.customBudget.trim()}` : form.budget;
     const lines = [
       `Hello Nexora Web Solutions,`,
       `Name: ${form.name.trim() || 'Client'}`,
@@ -123,7 +130,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
       form.email.trim() ? `Email: ${form.email.trim()}` : '',
       form.phone.trim() ? `Phone/WhatsApp: ${form.phone.trim()}` : '',
       `Service: ${form.serviceRequired}`,
-      form.budget.trim() ? `Budget: ${form.budget.trim()}` : '',
+      finalBudgetVal ? `Budget: ${finalBudgetVal}` : '',
       form.message.trim() ? `Message: ${form.message.trim()}` : '',
     ].filter(Boolean);
     return `https://wa.me/923408417716?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -162,7 +169,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                   <Phone className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-400">WhatsApp &amp; Direct Call</p>
+                  <p className="text-xs font-medium text-slate-400">WhatsApp</p>
                   <a
                     href="https://wa.me/923408417716"
                     target="_blank"
@@ -223,6 +230,7 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                           phone: '',
                           serviceRequired: 'Real Estate Websites',
                           budget: '',
+                          customBudget: '',
                           message: '',
                         });
                       }}
@@ -325,24 +333,34 @@ export default function ContactSection({ prefillSubject }: ContactSectionProps) 
                         onChange={(e) => setForm({ ...form, budget: e.target.value })}
                         className="w-full px-4 py-3 text-sm text-white bg-[#050811] border border-slate-700/90 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                       >
-                        <option value="" className="bg-[#0B1222] text-slate-400">Select budget range...</option>
+                        <option value="" className="bg-[#0B1222] text-slate-400">Select budget range (USD)...</option>
                         {BUDGET_OPTIONS.map((opt) => (
                           <option key={opt} value={opt} className="bg-[#0B1222] text-white">
                             {opt}
                           </option>
                         ))}
                       </select>
+                      {form.budget === 'Custom Budget' && (
+                        <div className="mt-3">
+                          <input
+                            type="text"
+                            value={form.customBudget}
+                            onChange={(e) => setForm({ ...form, customBudget: e.target.value })}
+                            placeholder="Enter custom budget amount (e.g. $4,500 USD)"
+                            className="w-full px-4 py-2.5 text-sm text-white placeholder-slate-500 bg-[#050811] border border-blue-500/60 rounded-lg focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-colors"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div>
                     <label htmlFor="contact-message" className="block text-sm font-medium text-slate-200 mb-2">
-                      Project Details &amp; Message <span className="text-blue-400">*</span>
+                      Project Details &amp; Message <span className="text-slate-500 font-normal">(Optional)</span>
                     </label>
                     <textarea
                       id="contact-message"
                       rows={4}
-                      required
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                       placeholder="Tell us about your business, features you need, and any reference designs..."

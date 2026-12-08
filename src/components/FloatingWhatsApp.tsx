@@ -6,7 +6,7 @@ export default function FloatingWhatsApp() {
       rel="noopener noreferrer"
       aria-label="Chat with Nexora Web Solutions on WhatsApp"
       title="Chat on WhatsApp (03408417716)"
-      className="fixed bottom-5 left-5 z-40 inline-flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/60 border border-emerald-400/40 transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050811]"
+      className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-40 inline-flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/60 border border-emerald-400/40 transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050811]"
     >
       <svg
         viewBox="0 0 24 24"

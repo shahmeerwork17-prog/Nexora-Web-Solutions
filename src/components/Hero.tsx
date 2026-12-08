@@ -31,11 +31,11 @@ export default function Hero() {
               className="font-display font-bold tracking-tight text-white leading-[1.08] mb-6"
               style={{ fontSize: 'clamp(2.25rem, 4.1vw, 3.75rem)', textWrap: 'balance' }}
             >
-              Websites That Make Your Business Stand Out.
+              Websites That Make Your Business Stand Out
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl mb-8">
-              We create modern, professional and responsive websites for businesses of every size.
+              We Don&apos;t Just Build Websites, We Build Businesses.
             </p>
 
             <div className="flex flex-wrap items-center gap-4">
